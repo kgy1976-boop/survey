@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>음식 취향 & 알러지 설문</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --border: #E2E0D8;
+    --text: #1A1916;
+    --text-muted: #7A7870;
+    --accent: #3D5A3E;
+    --accent-light: #EAF1EA;
+    --accent-mid: #6B9470;
+    --tag-food-bg: #EAF1EA;
+    --tag-food-text: #2A4A2B;
+    --tag-avoid-bg: #FDF0EC;
+    --tag-avoid-text: #7A3020;
+    --danger: #C0392B;
+    --success-bg: #EAF1EA;
+    --success-text: #2A4A2B;
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem 4rem;
+    line-height: 1.6;
+  }
+
+  .page-header {
+    max-width: 560px;
+    margin: 0 auto 2.5rem;
+  }
+
+  .page-header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    margin-bottom: 6px;
+  }
+
+  .page-header p {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+
+  .progress-wrap {
+    max-width: 560px;
+    margin: 0 auto 2rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .progress-track {
+    flex: 1;
+    height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--accent);
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  .progress-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .card {
+    max-width: 560px;
+    margin: 0 auto;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 2rem;
+  }
+
+  .step { display: none; }
+  .step.active { display: block; }
+
+  .step-eyebrow {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-mid);
+    margin-bottom: 6px;
+  }
+
+  .step-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 4px;
+  }
+
+  .step-desc {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 1.75rem;
+  }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 1.5rem 0;
+  }
+
+  .field { margin-bottom: 1.25rem; }
+
+  .field-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .required { color: var(--danger); margin-left: 2px; }
+
+  input[type="text"], textarea {
+    width: 100%;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--surface);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input[type="text"]:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+  }
+
+  textarea { resize: vertical; min-height: 80px; }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--text);
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .chip:hover { border-color: var(--accent-mid); background: var(--accent-light); }
+
+  .chip.on {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+
+  .tag-input-row { display: flex; gap: 8px; }
+  .tag-input-row input { flex: 1; }
+
+  .btn-add-tag {
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    background: var(--surface);
+    color: var(--text);
+    white-space: nowrap;
+    transition: all 0.15s;
+  }
+  .btn-add-tag:hover { border-color: var(--accent-mid); background: var(--accent-light); }
+
+  .allergy-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .allergy-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 10px;
+    background: var(--tag-avoid-bg);
+    border: 1px solid #F0C4B8;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--tag-avoid-text);
+  }
+
+  .allergy-tag button {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--tag-avoid-text);
+    font-size: 15px;
+    line-height: 1;
+    padding: 0;
+    opacity: 0.7;
+  }
+  .allergy-tag button:hover { opacity: 1; }
+
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1.75rem;
+  }
+
+  .btn-back {
+    font-size: 14px;
+    color: var(--text-muted);
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-family: inherit;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-back:hover { color: var(--text); }
+
+  .btn-next {
+    padding: 10px 26px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.15s;
+  }
+  .btn-next:hover { opacity: 0.88; }
+
+  .error-msg {
+    font-size: 12px;
+    color: var(--danger);
+    margin-top: 5px;
+    display: none;
+  }
+  .error-msg.show { display: block; }
+
+  .success-card {
+    text-align: center;
+    padding: 1.5rem 0 0.5rem;
+  }
+
+  .success-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 1.25rem;
+    font-size: 26px;
+    color: var(--accent);
+  }
+
+  .success-title {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+
+  .success-desc {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 1.5rem;
+  }
+
+  .btn-reset {
+    font-size: 13px;
+    color: var(--text-muted);
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: inherit;
+    cursor: pointer;
+    padding: 8px 18px;
+    transition: all 0.15s;
+  }
+  .btn-reset:hover { border-color: var(--accent-mid); color: var(--text); }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 6px 12px;
+    text-align: left;
+    font-size: 13px;
+    margin-bottom: 1.5rem;
+    max-width: 320px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .summary-key { color: var(--text-muted); font-weight: 500; }
+  .summary-val { color: var(--text); }
+
+  @media (max-width: 600px) {
+    body { padding: 1.25rem 0.75rem 3rem; }
+    .card { padding: 1.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>음식 취향 &amp; 알러지 설문</h1>
+  <p>팀 식사 장소 선정에 활용할게요. 약 1분이면 충분해요.</p>
+</div>
+
+<div class="progress-wrap">
+  <div class="progress-track">
+    <div class="progress-fill" id="progress-fill" style="width: 25%"></div>
+  </div>
+  <span class="progress-label" id="progress-label">1 / 4</span>
+</div>
+
+<div class="card">
+
+  <!-- Step 1: 이름 -->
+  <div class="step active" id="s1">
+    <p class="step-eyebrow">시작하기</p>
+    <p class="step-title">이름을 알려주세요</p>
+    <p class="step-desc">응답 내용을 식사 담당자가 확인할 때 사용해요.</p>
+    <div class="field">
+      <label class="field-label" for="name">이름<span class="required">*</span></label>
+      <input type="text" id="name" placeholder="홍길동">
+      <p class="error-msg" id="err-name">이름을 입력해 주세요.</p>
+    </div>
+    <div class="nav">
+      <span></span>
+      <button class="btn-next" onclick="next(1)">다음 →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: 선호 -->
+  <div class="step" id="s2">
+    <p class="step-eyebrow">선호</p>
+    <p class="step-title">좋아하는 음식은요?</p>
+    <p class="step-desc">복수 선택 가능해요.</p>
+
+    <div class="field">
+      <label class="field-label">선호 음식 종류</label>
+      <div class="chips" id="prefer">
+        <span class="chip" data-v="한식">한식</span>
+        <span class="chip" data-v="일식">일식</span>
+        <span class="chip" data-v="중식">중식</span>
+        <span class="chip" data-v="양식">양식</span>
+        <span class="chip" data-v="분식">분식</span>
+        <span class="chip" data-v="샐러드">샐러드</span>
+        <span class="chip" data-v="고기">고기</span>
+        <span class="chip" data-v="덮밥">덮밥</span>
+        <span class="chip" data-v="찌개">찌개</span>
+        <span class="chip" data-v="샌드위치">샌드위치</span>
+        <span class="chip" data-v="버거">버거</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="field">
+      <label class="field-label">매운 음식</label>
+      <div class="chips" id="spicy">
+        <span class="chip" data-v="못 먹어요">못 먹어요</span>
+        <span class="chip" data-v="약하게">약하게</span>
+        <span class="chip" data-v="보통">보통</span>
+        <span class="chip" data-v="잘 먹어요">잘 먹어요</span>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn-back" onclick="go(1)">← 이전</button>
+      <button class="btn-next" onclick="next(2)">다음 →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: 제약 -->
+  <div class="step" id="s3">
+    <p class="step-eyebrow">제약 사항</p>
+    <p class="step-title">못 드시는 게 있나요?</p>
+    <p class="step-desc">메뉴 선정에 꼭 반영할게요.</p>
+
+    <div class="field">
+      <label class="field-label">비선호 음식</label>
+      <div class="chips" id="avoid">
+        <span class="chip" data-v="매운음식">매운 음식</span>
+        <span class="chip" data-v="기름진음식">기름진 음식</span>
+        <span class="chip" data-v="국물">국물</span>
+        <span class="chip" data-v="면류">면류</span>
+        <span class="chip" data-v="해산물">해산물</span>
+        <span class="chip" data-v="생선">생선</span>
+        <span class="chip" data-v="치즈">치즈</span>
+        <span class="chip" data-v="고수">고수</span>
+        <span class="chip" data-v="샐러드만">샐러드 위주</span>
+        <span class="chip" data-v="대기긴곳">대기 긴 곳</span>
+        <span class="chip" data-v="시끄러운곳">시끄러운 곳</span>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top: 1.25rem;">
+      <label class="field-label">알러지 / 식이 제한</label>
+      <div class="tag-input-row">
+        <input type="text" id="allergy-in" placeholder="예: 새우, 견과류, 유제품...">
+        <button class="btn-add-tag" onclick="addTag()">+ 추가</button>
+      </div>
+      <div class="allergy-tags" id="allergy-tags"></div>
+    </div>
+
+    <div class="field" style="margin-top: 1.25rem;">
+      <label class="field-label">식이 유형</label>
+      <div class="chips" id="diet">
+        <span class="chip" data-v="없음">제한 없음</span>
+        <span class="chip" data-v="채식지향">채식 지향</span>
+        <span class="chip" data-v="완전채식">완전 채식</span>
+        <span class="chip" data-v="유당민감">유당 민감</span>
+        <span class="chip" data-v="글루텐프리">글루텐 프리</span>
+      </div>
+    </div>
+
+    <div class="nav">
+      <button class="btn-back" onclick="go(2)">← 이전</button>
+      <button class="btn-next" onclick="next(3)">다음 →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: 기타 -->
+  <div class="step" id="s4">
+    <p class="step-eyebrow">기타 선호</p>
+    <p class="step-title">식당 환경과 일정을 알려주세요</p>
+    <p class="step-desc">선택사항이에요. 해당되는 것만 골라주세요.</p>
+
+    <div class="field">
+      <label class="field-label">식당 환경 선호</label>
+      <div class="chips" id="env">
+        <span class="chip" data-v="조용한곳">조용한 곳</span>
+        <span class="chip" data-v="빠른식사">빠른 식사</span>
+        <span class="chip" data-v="주차가능">주차 가능</span>
+        <span class="chip" data-v="계산서">계산서 발행</span>
+        <span class="chip" data-v="커피근처">커피숍 인근</span>
+        <span class="chip" data-v="고객동행">고객 동행 가능</span>
+      </div>
+    </div>
+
+    <hr class="divider">
+
+    <div class="field">
+      <label class="field-label" for="notes">추가 메모</label>
+      <textarea id="notes" placeholder="예산, 복귀 시간 제한, 기타 요청사항 등 자유롭게 적어주세요."></textarea>
+    </div>
+
+    <div class="nav">
+      <button class="btn-back" onclick="go(3)">← 이전</button>
+      <button class="btn-next" onclick="submitForm()">✓ 제출하기</button>
+    </div>
+  </div>
+
+  <!-- Step 5: 완료 -->
+  <div class="step" id="s5">
+    <div class="success-card">
+      <div class="success-icon">✓</div>
+      <p class="success-title" id="success-name"></p>
+      <p class="success-desc">응답이 저장되었어요.<br>팀 식사 자리에서 꼭 반영할게요!</p>
+      <div class="summary-grid" id="summary-grid"></div>
+      <button class="btn-reset" onclick="resetForm()">다른 분 응답하기</button>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const allergies = [];
+  let cur = 1;
+
+  document.querySelectorAll('.chip').forEach(c => {
+    c.addEventListener('click', () => {
+      const grp = c.parentElement.id;
+      if (['spicy', 'diet'].includes(grp)) {
+        c.parentElement.querySelectorAll('.chip').forEach(x => x.classList.remove('on'));
+      }
+      c.classList.toggle('on');
+    });
+  });
+
+  document.getElementById('allergy-in').addEventListener('keydown', e => {
+    if (e.key === 'Enter') { e.preventDefault(); addTag(); }
+  });
+
+  function addTag() {
+    const inp = document.getElementById('allergy-in');
+    const v = inp.value.trim();
+    if (!v || allergies.includes(v)) { inp.value = ''; return; }
+    allergies.push(v);
+    renderTags();
+    inp.value = '';
+  }
+
+  function removeTag(i) { allergies.splice(i, 1); renderTags(); }
+
+  function renderTags() {
+    document.getElementById('allergy-tags').innerHTML = allergies.map((a, i) =>
+      `<span class="allergy-tag">${a}<button onclick="removeTag(${i})" aria-label="${a} 제거">×</button></span>`
+    ).join('');
+  }
+
+  function sel(id) {
+    return [...document.querySelectorAll(`#${id} .chip.on`)].map(c => c.dataset.v).join(', ') || '없음';
+  }
+
+  function go(n) {
+    document.getElementById('s' + cur).classList.remove('active');
+    cur = n;
+    document.getElementById('s' + cur).classList.add('active');
+    updateProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function updateProgress() {
+    const pct = Math.min((cur / 4) * 100, 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-label').textContent = cur <= 4 ? cur + ' / 4' : '완료';
+  }
+
+  function next(from) {
+    if (from === 1) {
+      const nm = document.getElementById('name').value.trim();
+      const err = document.getElementById('err-name');
+      if (!nm) { err.classList.add('show'); document.getElementById('name').focus(); return; }
+      err.classList.remove('show');
+    }
+    go(from + 1);
+  }
+
+  function submitForm() {
+    const data = {
+      이름: document.getElementById('name').value.trim(),
+      선호: sel('prefer'),
+      매운음식: sel('spicy'),
+      비선호: sel('avoid'),
+      알러지: allergies.join(', ') || '없음',
+      식이유형: sel('diet'),
+      환경선호: sel('env'),
+      비고: document.getElementById('notes').value.trim() || '없음'
+    };
+
+    const saved = JSON.parse(localStorage.getItem('survey_responses') || '[]');
+    saved.push({ ...data, 제출시각: new Date().toLocaleString('ko-KR') });
+    localStorage.setItem('survey_responses', JSON.stringify(saved));
+
+    document.getElementById('success-name').textContent = data.이름 + '님, 감사합니다!';
+
+    const pairs = [
+      ['선호', data.선호],
+      ['매운 음식', data.매운음식],
+      ['비선호', data.비선호],
+      ['알러지', data.알러지],
+      ['식이 유형', data.식이유형],
+    ].filter(([, v]) => v !== '없음');
+
+    document.getElementById('summary-grid').innerHTML = pairs.map(([k, v]) =>
+      `<span class="summary-key">${k}</span><span class="summary-val">${v}</span>`
+    ).join('');
+
+    go(5);
+  }
+
+  function resetForm() {
+    document.querySelectorAll('.chip.on').forEach(c => c.classList.remove('on'));
+    allergies.length = 0; renderTags();
+    document.getElementById('name').value = '';
+    document.getElementById('notes').value = '';
+    go(1);
+  }
+</script>
+</body>
+</html>
